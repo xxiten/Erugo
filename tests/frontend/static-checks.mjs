@@ -47,5 +47,14 @@ for (const [key, value] of Object.entries(expected)) {
   if (entries[key] !== value) fail(`settingsToEntries sends ${key} as ${JSON.stringify(entries[key])}, expected ${JSON.stringify(value)}`)
 }
 
+// 4. Share links point at the site root, wherever the uploader was opened (#126, #201).
+const { buildShareUrl } = await import('../../resources/js/lib/shareUrl.js')
+for (const origin of ['https://files.example.com', 'https://files.example.com/']) {
+  const url = buildShareUrl('quiet-cloud-shrill-thunder', origin)
+  if (url !== 'https://files.example.com/shares/quiet-cloud-shrill-thunder') fail(`buildShareUrl gives ${url} for origin ${origin}`)
+}
+const uploaderSrc = readFileSync('resources/js/components/uploader.vue', 'utf8')
+if (/window\.location\.href[\s\S]{0,120}\/shares\//.test(uploaderSrc)) fail('uploader.vue builds share links from window.location.href')
+
 console.log(failed ? `${failed} failure(s)` : 'all frontend static checks passed')
 process.exit(failed ? 1 : 0)
