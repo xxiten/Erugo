@@ -47,5 +47,15 @@ for (const [key, value] of Object.entries(expected)) {
   if (entries[key] !== value) fail(`settingsToEntries sends ${key} as ${JSON.stringify(entries[key])}, expected ${JSON.stringify(value)}`)
 }
 
+// 8. The share file list shows whole file names and leaves cutting them to CSS (#247).
+const directoryItemSrc = readFileSync('resources/js/components/directory-item.vue', 'utf8')
+if (/niceFileName\(file\.name\)/.test(directoryItemSrc)) fail('directory-item.vue cuts file names to 15 characters')
+if (!/\.name-head\s*\{[^}]*text-overflow:\s*ellipsis/.test(directoryItemSrc)) fail('directory-item.vue has no ellipsis for long names')
+const { fileNameParts } = await import('../../resources/js/lib/fileNameParts.js')
+const long = 'Concert - Magagnoli Brothers Live - 05 - Song Title Number 5.mp4'
+const parts = fileNameParts(long)
+if (parts.head + parts.tail !== long || parts.tail !== 'Number 5.mp4') fail(`fileNameParts splits "${long}" into ${JSON.stringify(parts)}`)
+if (fileNameParts('short.txt').tail !== '') fail('fileNameParts splits short names')
+
 console.log(failed ? `${failed} failure(s)` : 'all frontend static checks passed')
 process.exit(failed ? 1 : 0)

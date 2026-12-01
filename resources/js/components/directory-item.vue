@@ -1,6 +1,7 @@
 <script setup>
 import { Folder, Trash, File, Loader, Check, Clock } from 'lucide-vue-next'
-import { niceFileSize, niceFileType, niceFileName, getApiUrl } from '../utils'
+import { niceFileSize, niceFileType, getApiUrl } from '../utils'
+import { fileNameParts } from '../lib/fileNameParts'
 import { ref, computed } from 'vue'
 
 const apiUrl = getApiUrl()
@@ -153,8 +154,8 @@ function getDirectories(structure) {
         :key="file.fullPath || file.name"
         @click="readOnly && shareCode && !disabled ? downloadFile(file) : null"
       >
-        <div class="name">
-          {{ niceFileName(file.name) }}
+        <div class="name" :title="file.name">
+          <span class="name-text"><span class="name-head">{{ fileNameParts(file.name).head }}</span><span class="name-tail">{{ fileNameParts(file.name).tail }}</span></span>
         </div>
         <div class="meta">
           <div class="size">
@@ -208,11 +209,11 @@ function getDirectories(structure) {
             :key="file.fullPath || file.name"
             @click="readOnly && shareCode && !disabled ? downloadFile(file, dirName) : null"
           >
-            <div class="name">
+            <div class="name" :title="file.name">
               <div class="icon">
                 <File />
               </div>
-              {{ niceFileName(file.name) }}
+              <span class="name-text"><span class="name-head">{{ fileNameParts(file.name).head }}</span><span class="name-tail">{{ fileNameParts(file.name).tail }}</span></span>
             </div>
             <div class="meta">
               <div class="size">
@@ -266,6 +267,26 @@ function getDirectories(structure) {
 </template>
 
 <style scoped lang="scss">
+// Show as much of each file name as fits. Names used to be cut after 15
+// characters whatever the width, so files with a common prefix all looked the
+// same (#247). When a name doesn't fit, only its start is cut; the end, where
+// numbers and the extension usually are, stays visible. The spans are needed
+// because .name is a flex container, where text-overflow doesn't apply to
+// bare text.
+.name-text {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+}
+.name-head {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.name-tail {
+  flex-shrink: 0;
+}
+
 .directory-structure {
   width: 100%;
   position: relative;
