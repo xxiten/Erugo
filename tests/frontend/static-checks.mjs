@@ -47,5 +47,21 @@ for (const [key, value] of Object.entries(expected)) {
   if (entries[key] !== value) fail(`settingsToEntries sends ${key} as ${JSON.stringify(entries[key])}, expected ${JSON.stringify(value)}`)
 }
 
+// 4. Pages load no styles, fonts or scripts from other servers (issue #233):
+// every visitor's IP would otherwise go to Google or the CDN.
+{
+  const external = /<link[^>]+href=["']https?:\/\/|<script[^>]+src=["']https?:\/\/|@import\s+url\(["']?https?:\/\//i
+  const scan = (dir, exts) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name)
+      if (statSync(path).isDirectory()) { scan(path, exts); continue }
+      if (!exts.some((e) => name.endsWith(e))) continue
+      if (external.test(readFileSync(path, 'utf8'))) fail(`${path} loads an asset from another server`)
+    }
+  }
+  scan(new URL('../../resources/views', import.meta.url).pathname, ['.blade.php'])
+  scan(new URL('../../resources/js', import.meta.url).pathname, ['.scss', '.css', '.vue'])
+}
+
 console.log(failed ? `${failed} failure(s)` : 'all frontend static checks passed')
 process.exit(failed ? 1 : 0)
