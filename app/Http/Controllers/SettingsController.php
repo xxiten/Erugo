@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use App\Utils\FileHelper;
 use App\Services\SettingsService;
 use App\Services\LicenceService;
@@ -123,6 +124,13 @@ class SettingsController extends Controller
                 $setting->save();
 
                 $savedSettings[] = $setting;
+            } catch (ValidationException $e) {
+                // For example a mistyped licence key: say what is wrong.
+                $message = collect($e->errors())->flatten()->first();
+                $errors[] = [
+                    'key' => $settingData['key'],
+                    'error' => $message,
+                ];
             } catch (\Exception $e) {
                 $errors[] = [
                     'key' => $settingData['key'],
@@ -134,7 +142,7 @@ class SettingsController extends Controller
         if (!empty($errors)) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Some settings could not be saved',
+                'message' => $message ?? 'Some settings could not be saved',
                 'errors' => $errors,
             ], 422);
         }

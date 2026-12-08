@@ -8,6 +8,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 /**
  * The Pro app licence.
@@ -24,6 +25,8 @@ use Illuminate\Support\Facades\Log;
 class LicenceService
 {
     public const KEY_PATTERN = '/^erugo_lk_[A-Za-z0-9_-]{43}$/';
+
+    public const MISTYPED_KEY = 'This looks like a licence key but is not one: paste only the key, from erugo_lk_ to its last character. Nothing was changed.';
 
     // erugo.app answers with one of these when the licence should stop being
     // served. Any other failure leaves the stored licence alone.
@@ -64,6 +67,15 @@ class LicenceService
         // The settings screen sends the stored licence back with every save.
         if ($value === (string) $this->read('licence')) {
             return;
+        }
+
+        // A key with a typo, a stray character or a label around it would
+        // otherwise be saved as a licence string: the app config would then
+        // show it to anyone and the working key would be removed.
+        if (stripos($value, 'erugo_lk_') !== false) {
+            throw ValidationException::withMessages([
+                'licence' => self::MISTYPED_KEY,
+            ]);
         }
 
         $this->write('licence_key', '');
