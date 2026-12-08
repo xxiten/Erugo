@@ -35,6 +35,16 @@ class EmailConfigService
       'timeout' => null,
     ];
 
+    // Laravel ignores 'encryption' and picks the connection type from the
+    // port alone: 465 uses TLS from the start, any other port sends plain
+    // SMTP and only switches to STARTTLS if the server offers it. With "TLS"
+    // or "SSL" chosen, refuse to send unless the connection is encrypted
+    // (TLS from the start on 465, STARTTLS on other ports).
+    $mode = strtolower(trim((string) $settings['encryption']));
+    if ($mode === 'tls' || $mode === 'ssl') {
+      $config['require_tls'] = true;
+    }
+
     // Only add authentication credentials if they are actually provided
     // This allows SMTP relays that don't require authentication to work
     // Note: We also check for the string "null", which older versions of the
